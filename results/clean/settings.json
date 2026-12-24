@@ -1,0 +1,88 @@
+{
+  "alpha": 0.1,
+  "splits": 100,
+  "calibration_size": 5000,
+  "test_size": 5000,
+  "models": {
+    "fashion-seed0": {
+      "temperature": 0.927933345867717,
+      "raps": {
+        "penalty": 1.0,
+        "k_reg": 1
+      },
+      "accuracy": 0.922
+    },
+    "fashion-seed1": {
+      "temperature": 0.9017791884297905,
+      "raps": {
+        "penalty": 1.0,
+        "k_reg": 1
+      },
+      "accuracy": 0.9257
+    },
+    "fashion-seed2": {
+      "temperature": 0.9158864866287841,
+      "raps": {
+        "penalty": 1.0,
+        "k_reg": 1
+      },
+      "accuracy": 0.9242
+    },
+    "fashion-seed3": {
+      "temperature": 0.9359826818652848,
+      "raps": {
+        "penalty": 1.0,
+        "k_reg": 1
+      },
+      "accuracy": 0.925
+    },
+    "fashion-seed4": {
+      "temperature": 0.9095501480339776,
+      "raps": {
+        "penalty": 1.0,
+        "k_reg": 1
+      },
+      "accuracy": 0.9248
+    },
+    "fashion-ensemble": {
+      "temperature": 0.8292273578065583,
+      "raps": {
+        "penalty": 1.0,
+        "k_reg": 1
+      },
+      "accuracy": 0.93
+    },
+    "cifar10-seed0": {
+      "temperature": 0.9803841379756596,
+      "raps": {
+        "penalty": 1.0,
+        "k_reg": 1
+      },
+      "accuracy": 0.8917
+    },
+    "cifar10-seed1": {
+      "temperature": 0.9843572329725344,
+      "raps": {
+        "penalty": 1.0,
+        "k_reg": 1
+      },
+      "accuracy": 0.8832
+    },
+    "cifar10-seed2": {
+      "temperature": 0.98274141980265,
+      "raps": {
+        "penalty": 1.0,
+        "k_reg": 1
+      },
+      "accuracy": 0.8914
+    },
+    "cifar10-ensemble": {
+      "temperature": 0.8266271529612963,
+      "raps": {
+        "penalty": 1.0,
+        "k_reg": 1
+      },
+      "accuracy": 0.9048
+    }
+  }
+}
