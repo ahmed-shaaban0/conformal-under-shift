@@ -22,7 +22,7 @@ A hypothesis that turns out wrong is reported as wrong.
 
 ## Methods
 
-1. **Scores:** LAC (Sadinle et al., 2019), APS (Romano et al., 2020), RAPS (Angelopoulos et al., 2021).
+1. **Scores:** LAC (Sadinle et al., 2019), APS (Romano et al., 2020), RAPS (Angelopoulos et al., 2021). All three use probabilities after temperature scaling. The temperature and the RAPS penalty and `k_reg` are chosen on 5,000 training images held out from training.
 2. **No repair:** thresholds from clean calibration data.
 3. **Weighted conformal prediction** (Tibshirani et al., 2019), with weights from a classifier that separates old from new images in feature space.
 4. **A few new labels:** recalibration with 10, 20, 50, 100 and 200 labelled images from the new condition, with the exact finite-sample correction.
@@ -32,12 +32,12 @@ A hypothesis that turns out wrong is reported as wrong.
 ## Evaluation
 
 - Coverage, mean set size, coverage of the worst class, and share of single-label answers. For streams, coverage in a sliding window and the time needed to recover.
-- 100 random calibration and test splits per model, five models, intervals over models. The expected spread of coverage from a finite calibration set (a Beta distribution) is drawn in the figures, so luck is not mistaken for an effect.
+- 100 random calibration and test splits per model, five models, intervals over models. The expected spread of coverage from a finite calibration set (a Beta distribution, here Beta-binomial because the test set is finite) is drawn in the figures, so luck is not mistaken for an effect.
 - The main figure shows coverage against set size for every repair, one panel per shift.
 
 ## Milestones
 
-- [ ] **1. Conformal prediction on clean data.** Data loading, network and training, the three scores, tests (coverage on synthetic exchangeable data follows the Beta distribution, sets are nested, RAPS with no penalty equals APS), continuous integration, clean-data results.
+- [x] **1. Conformal prediction on clean data.** Data loading, network and training, the three scores, tests (coverage on synthetic exchangeable data follows the Beta distribution, sets are nested, RAPS with no penalty equals APS), continuous integration, clean-data results.
 - [ ] **2. Shift and repairs.** The shifts, weighted conformal prediction, few-label recalibration, adapted batch normalisation, adaptive conformal inference, tests for each, first results on one shift.
 - [ ] **3. Experiments.** All shifts, strengths, scores and repairs with five models, label shift, streams, statistics, figures, hypotheses checked one by one.
 - [ ] **4. Report.** Four-page report in `paper/`, final README, every number checked against the result files.
