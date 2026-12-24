@@ -1,0 +1,15 @@
+{
+  "dataset": "fashion",
+  "seed": 2,
+  "in_channels": 1,
+  "width": 16,
+  "epochs": 15,
+  "pad": 2,
+  "parameters": 77754,
+  "train_images": 55000,
+  "dev_images": 5000,
+  "dev_accuracy": 0.9284,
+  "test_accuracy": 0.9242,
+  "minutes": 16.0,
+  "torch": "2.16.0"
+}

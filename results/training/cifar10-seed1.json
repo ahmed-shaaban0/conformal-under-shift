@@ -1,0 +1,15 @@
+{
+  "dataset": "cifar10",
+  "seed": 1,
+  "in_channels": 3,
+  "width": 32,
+  "epochs": 20,
+  "pad": 4,
+  "parameters": 308650,
+  "train_images": 45000,
+  "dev_images": 5000,
+  "dev_accuracy": 0.8882,
+  "test_accuracy": 0.8832,
+  "minutes": 68.4,
+  "torch": "2.16.0"
+}
