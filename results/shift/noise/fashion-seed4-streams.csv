@@ -1,0 +1,13 @@
+dataset,model,stream,method,score,coverage,coverage_after_half,set_size,full_share,lowest_window,recovery
+fashion,seed4,sudden,none,lac,0.649646,0.399256,0.796358,0,0.3875,never
+fashion,seed4,sudden,aci,lac,0.89649,0.893032,2.05448,0.000816,0.7277,165
+fashion,seed4,gradual,none,lac,0.520046,0.250496,0.762256,0,0.1306,
+fashion,seed4,gradual,aci,lac,0.896072,0.89794,3.17657,0.047922,0.8328,
+fashion,seed4,sudden,none,aps,0.858814,0.817704,1.82934,0,0.804,never
+fashion,seed4,sudden,aci,aps,0.897976,0.896036,2.21606,0,0.8426,248
+fashion,seed4,gradual,none,aps,0.759804,0.61802,1.99628,0,0.3912,
+fashion,seed4,gradual,aci,aps,0.896326,0.892804,3.12494,0.004166,0.8417,
+fashion,seed4,sudden,none,raps,0.710996,0.522268,0.986518,0,0.509,never
+fashion,seed4,sudden,aci,raps,0.896232,0.892632,2.41707,0.048962,0.7232,194
+fashion,seed4,gradual,none,raps,0.581566,0.328956,0.991782,0,0.1688,
+fashion,seed4,gradual,aci,raps,0.896008,0.898096,3.64365,0.175224,0.8371,

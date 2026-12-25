@@ -1,0 +1,36 @@
+{
+  "shift": "noise",
+  "strengths": [
+    0.04,
+    0.08,
+    0.12,
+    0.18,
+    0.26
+  ],
+  "alpha": 0.1,
+  "splits": 100,
+  "calibration_size": 5000,
+  "few_labels": [
+    10,
+    20,
+    50,
+    100,
+    200
+  ],
+  "unlabelled_new_images": 5000,
+  "domain_penalties": [
+    0.01,
+    0.1,
+    1.0,
+    10.0,
+    100.0
+  ],
+  "gamma": 0.005,
+  "window": 100,
+  "recovered_at": 0.89,
+  "sudden_severity": 3,
+  "shift_seeds": {
+    "unlabelled": 0,
+    "test_images": 1
+  }
+}

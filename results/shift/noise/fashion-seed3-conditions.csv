@@ -1,0 +1,13 @@
+dataset,model,severity,adapted,accuracy,domain_penalty,domain_log_loss,effective_size
+fashion,seed3,0,0,0.925,0.01,0.693147,10000
+fashion,seed3,0,1,0.925,1,0.693147,10000
+fashion,seed3,1,0,0.8725,0.1,0.109884,3.35174
+fashion,seed3,1,1,0.906,0.1,0.173468,6.60149
+fashion,seed3,2,0,0.6453,0.1,0.016222,2.2976
+fashion,seed3,2,1,0.8718,0.1,0.0326411,2.67634
+fashion,seed3,3,0,0.3738,0.1,0.0048783,1.9996
+fashion,seed3,3,1,0.8268,0.1,0.0134007,2.72567
+fashion,seed3,4,0,0.2202,0.01,0.00103907,1.09044
+fashion,seed3,4,1,0.7522,0.1,0.00483234,6.72978
+fashion,seed3,5,0,0.1607,0.01,0.000186868,2.16633
+fashion,seed3,5,1,0.6574,0.01,0.00152974,1.75487

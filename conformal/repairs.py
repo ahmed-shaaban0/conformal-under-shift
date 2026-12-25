@@ -12,7 +12,7 @@ from scipy.special import expit
 
 from conformal import calibration
 
-L2_PENALTIES = (0.1, 1.0, 10.0, 100.0)
+L2_PENALTIES = (0.01, 0.1, 1.0, 10.0, 100.0)
 MAX_LOG_WEIGHT = 30.0
 
 
