@@ -27,6 +27,8 @@ A hypothesis that turns out wrong is reported as wrong.
 3. **Weighted conformal prediction** (Tibshirani et al., 2019), with weights from a classifier that separates old from new images in feature space.
 4. **A few new labels:** recalibration with 10, 20, 50, 100 and 200 labelled images from the new condition, with the exact finite-sample correction.
 5. **Batch normalisation adapted** to unlabelled new images, alone and combined with 2 to 4.
+The unlabelled new images for 3 and 5 are the 5,000 development images with the shift applied, and the labelled ones for 4 come from the calibration half. This was fixed in milestone 2: one classifier or adapted model then serves all splits, and no test image is used to fit anything.
+
 6. **Streams:** adaptive conformal inference (Gibbs and Candès, 2021) when the shift grows slowly or arrives suddenly and the labels come after the prediction.
 
 ## Evaluation
@@ -38,7 +40,7 @@ A hypothesis that turns out wrong is reported as wrong.
 ## Milestones
 
 - [x] **1. Conformal prediction on clean data.** Data loading, network and training, the three scores, tests (coverage on synthetic exchangeable data follows the Beta distribution, sets are nested, RAPS with no penalty equals APS), continuous integration, clean-data results.
-- [ ] **2. Shift and repairs.** The shifts, weighted conformal prediction, few-label recalibration, adapted batch normalisation, adaptive conformal inference, tests for each, first results on one shift.
+- [x] **2. Shift and repairs.** The shifts, weighted conformal prediction, few-label recalibration, adapted batch normalisation, adaptive conformal inference, tests for each, first results on one shift.
 - [ ] **3. Experiments.** All shifts, strengths, scores and repairs with five models, label shift, streams, statistics, figures, hypotheses checked one by one.
 - [ ] **4. Report.** Four-page report in `paper/`, final README, every number checked against the result files.
 
