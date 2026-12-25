@@ -1,5 +1,7 @@
 """A small residual network with batch normalisation, and the settings used to train it."""
 
+import copy
+
 import torch
 from torch import nn
 from torch.nn import functional as F
@@ -134,3 +136,21 @@ def predict(model, images, mean, std, batch_size=1000):
         features.append(hidden)
         logits.append(model.head(hidden))
     return torch.cat(logits).numpy(), torch.cat(features).numpy()
+
+
+@torch.no_grad()
+def adapt_batchnorm(model, images, mean, std, batch_size=500):
+    """A copy of the model whose batch normalisation uses the statistics of these images.
+
+    The weights stay as they are and no labels are used (Schneider et al., 2020). The
+    statistics of training are replaced, not mixed, so many images are needed.
+    """
+    adapted = copy.deepcopy(model)
+    for layer in adapted.modules():
+        if isinstance(layer, nn.BatchNorm2d):
+            layer.reset_running_stats()
+            layer.momentum = None  # plain average over the batches
+    adapted.train()
+    for batch in images.split(batch_size):
+        adapted(to_input(batch, mean, std))
+    return adapted.eval()

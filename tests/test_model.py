@@ -1,6 +1,6 @@
 import torch
 
-from conformal.model import ResNet, augment, predict, train
+from conformal.model import ResNet, adapt_batchnorm, augment, predict, train
 
 
 def test_output_shapes():
@@ -44,3 +44,20 @@ def test_finished_checkpoint_restores_the_model(tmp_path):
     assert log == []
     for a, b in zip(model.state_dict().values(), restored.state_dict().values(), strict=True):
         assert torch.equal(a, b)
+
+
+def test_adapted_batchnorm_takes_the_statistics_of_the_new_images():
+    torch.manual_seed(0)
+    model = ResNet(1, 4).eval()
+    before = {name: value.clone() for name, value in model.state_dict().items()}
+    images = torch.randint(0, 80, (40, 1, 8, 8), dtype=torch.uint8)
+    adapted = adapt_batchnorm(model, images, 0.5, 0.25, batch_size=40)
+
+    for name, value in model.state_dict().items():
+        assert torch.equal(value, before[name])
+    for name, value in adapted.named_parameters():
+        assert torch.equal(value, before[name])
+    first_input = adapted.body[0]((images.float() / 255 - 0.5) / 0.25)
+    assert torch.allclose(adapted.body[1].running_mean, first_input.mean(dim=(0, 2, 3)), atol=1e-5)
+    assert torch.allclose(adapted.body[1].running_var, first_input.var(dim=(0, 2, 3)), atol=1e-5)
+    assert not adapted.training
