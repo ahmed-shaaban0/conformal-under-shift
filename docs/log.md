@@ -55,3 +55,32 @@ Open problems for milestone 3:
 - The step size of adaptive inference (0.005) is taken from its authors. Tune it on development streams.
 - Adapted batch normalisation alone overcovers because calibration is clean. Keep this in mind for H4, which speaks of cost: compare set sizes at matched coverage.
 - Run the other five shifts, label shift and the ensemble. The noise run took about 40 minutes, mostly CIFAR-10, so time the run before starting all shifts.
+
+## 2026-12-26: milestone 3, experiments
+
+Done:
+
+- `conformal/experiment.py` now runs one shift for one data set with all single models and the ensemble, plus label shift. `conformal/analysis.py` replaces `shift_figures.py`: averages with intervals, hypothesis counts, figures and tables.
+- All six image shifts in five severities, clean, and label shift: 16 runs of one shift and data set, four at a time on four cores, about 80 minutes.
+- The noise run of milestone 2 was computed again in the new layout. Coverage without adaptation is identical. With adapted batch normalisation it differs by up to 0.8 points, because the statistics are now collected in batches of 600 instead of 500.
+
+Main numbers, LAC, mean over 30 shifted conditions, Fashion-MNIST / CIFAR-10 (details in `results/shift/`):
+
+- Coverage without repair 52.9 / 57.6 %. Weighted 85.3 / 87.8 %. Adapted batch normalisation alone 84.3 / 90.3 %.
+- 50 new labels: 90.2 / 90.3 % with sets of 3.82 / 3.75. With adapted batch normalisation: 90.0 / 90.3 % with 2.05 / 2.25.
+- H1 holds. H2 is wrong. H3: 50 labels restore coverage but do not always beat the free repairs. H4 holds with new labels, not for every method.
+- Adaptive inference with step 0.05: recovery after about 100 images, but 20 / 16 % of the sets in the sudden stream hold all ten labels.
+
+Decisions:
+
+- Criteria, label shift and the step size rule are written in the plan.
+- Prediction batches are 100 instead of 1,000 images, about twice as fast on this CPU. Outputs in evaluation mode do not depend on the batch.
+- The ensemble uses the mean probabilities of its members and, for the domain classifier, their features side by side.
+
+Open problems for milestone 4:
+
+- The chosen step size is at the end of the grid. A rule that also counts set size would likely choose a smaller one.
+- Streams were run without adapted batch normalisation.
+- With 5,000 images and batches of 600, the last batch of 200 counts as much as each of the others in the adapted statistics. The effect is small (see above). Equal batches would be cleaner.
+- H2 to H4 are only counted for LAC. APS and RAPS numbers are in `results/shift/summary.csv`.
+- The report, and a script that checks every number in README and report against the result files.

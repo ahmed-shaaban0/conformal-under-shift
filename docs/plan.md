@@ -37,11 +37,17 @@ The unlabelled new images for 3 and 5 are the 5,000 development images with the 
 - 100 random calibration and test splits per model, five models, intervals over models. The expected spread of coverage from a finite calibration set (a Beta distribution, here Beta-binomial because the test set is finite) is drawn in the figures, so luck is not mistaken for an effect.
 - The main figure shows coverage against set size for every repair, one panel per shift.
 
+Fixed in milestone 3, before the results of the new runs were looked at (noise at severity 3 had been seen in milestone 2):
+
+- A repair restores coverage in a condition (data set, shift, severity) if the average is at least 89 %. A condition is broken if coverage without repair is below that. H2 to H4 are judged with LAC on the six image shifts. The sets of weighted conformal prediction count as useful up to 1.5 times the size with 200 new labels.
+- Label shift makes the classes that are hardest for the ensemble on development images most frequent, 2 to 50 times as frequent as the rarest. 1,200 test images are drawn per split.
+- The step size of adaptive inference is chosen from 0.001, 0.005, 0.02 and 0.05 by the smallest mean distance of the windowed coverage from 90 % on streams of development images. The value of its authors (0.005) is reported as well.
+
 ## Milestones
 
 - [x] **1. Conformal prediction on clean data.** Data loading, network and training, the three scores, tests (coverage on synthetic exchangeable data follows the Beta distribution, sets are nested, RAPS with no penalty equals APS), continuous integration, clean-data results.
 - [x] **2. Shift and repairs.** The shifts, weighted conformal prediction, few-label recalibration, adapted batch normalisation, adaptive conformal inference, tests for each, first results on one shift.
-- [ ] **3. Experiments.** All shifts, strengths, scores and repairs with five models, label shift, streams, statistics, figures, hypotheses checked one by one.
+- [x] **3. Experiments.** All shifts, strengths, scores and repairs with five models, label shift, streams, statistics, figures, hypotheses checked one by one.
 - [ ] **4. Report.** Four-page report in `paper/`, final README, every number checked against the result files.
 
 ## Working rules
