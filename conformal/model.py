@@ -127,7 +127,7 @@ def train(
 
 
 @torch.no_grad()
-def predict(model, images, mean, std, batch_size=1000):
+def predict(model, images, mean, std, batch_size=100):
     """Logits and features for uint8 images, with the model in evaluation mode."""
     model.eval()
     logits, features = [], []
