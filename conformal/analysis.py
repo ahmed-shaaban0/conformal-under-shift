@@ -352,8 +352,8 @@ def stream_table(streams, gamma, score="lac"):
     """Streams over all six shifts, for no repair and two step sizes."""
     lines = [
         "| Data | Method | Sudden: coverage after the change | lowest window "
-        "| recovery, median images | recovered | Gradual: coverage |",
-        "|---" * 7 + "|",
+        "| recovery, median images | recovered | set size | all ten labels | Gradual: coverage |",
+        "|---" * 9 + "|",
     ]
     settings = [("none", 0.0, "no repair")]
     settings += [("aci", g, f"adaptive, step {g}") for g in sorted({0.005, gamma})]
@@ -377,6 +377,8 @@ def stream_table(streams, gamma, score="lac"):
                 f"{100 * lowest:.1f} %",
                 f"{np.median(times):.0f}" if times else "-",
                 f"{len(times)}/{len(sudden)}",
+                f"{np.mean([float(r['set_size']) for r in sudden]):.2f}",
+                f"{100 * np.mean([float(r['full_share']) for r in sudden]):.1f} %",
                 f"{100 * np.mean([float(r['coverage']) for r in gradual]):.1f} %",
             ]
             lines.append("| " + " | ".join(cells) + " |")
