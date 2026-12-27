@@ -48,7 +48,7 @@ Fixed in milestone 3, before the results of the new runs were looked at (noise a
 - [x] **1. Conformal prediction on clean data.** Data loading, network and training, the three scores, tests (coverage on synthetic exchangeable data follows the Beta distribution, sets are nested, RAPS with no penalty equals APS), continuous integration, clean-data results.
 - [x] **2. Shift and repairs.** The shifts, weighted conformal prediction, few-label recalibration, adapted batch normalisation, adaptive conformal inference, tests for each, first results on one shift.
 - [x] **3. Experiments.** All shifts, strengths, scores and repairs with five models, label shift, streams, statistics, figures, hypotheses checked one by one.
-- [ ] **4. Report.** Four-page report in `paper/`, final README, every number checked against the result files.
+- [x] **4. Report.** Four-page report in `paper/`, final README, every number checked against the result files.
 
 ## Working rules
 

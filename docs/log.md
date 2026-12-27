@@ -84,3 +84,21 @@ Open problems for milestone 4:
 - With 5,000 images and batches of 600, the last batch of 200 counts as much as each of the others in the adapted statistics. The effect is small (see above). Equal batches would be cleaner.
 - H2 to H4 are only counted for LAC. APS and RAPS numbers are in `results/shift/summary.csv`.
 - The report, and a script that checks every number in README and report against the result files.
+
+## 2026-12-27: milestone 4, report and final README
+
+Done:
+
+- `paper/report.typ` and `paper/report.pdf`, four pages in two columns. `conformal/report.py` writes its tables and figures from the result files and builds the PDF.
+- `conformal/check.py` checks every number in the README, `docs/results.md` and the report: each must be part of a phrase or table line built from `results/`. The tests run it.
+- The README now starts with the main result, then the results table, how it works, how to run it and limits. The other tables moved to `docs/results.md`.
+
+Main numbers are unchanged. New in the report: intervals over models for the main table, and the H3 counts for APS and RAPS (50 labels are often beaten by a repair without labels for them too).
+
+Decisions:
+
+- Added the CIFAR-10 technical report (Krizhevsky, 2009) to the references.
+- Removed the run time of the shift experiments from the README, because no result file records it.
+- The open points of milestone 3 stay as they are and are listed under limits: the step size at the end of the grid, streams without adapted batch normalisation, the smaller last batch, and H2 to H4 judged with LAC.
+
+All four milestones are done.
