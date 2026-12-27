@@ -223,9 +223,9 @@ def entry(hypothesis, dataset, quantity, value, half_width=""):
     }
 
 
-def main_figure(table, dataset, path):
+def main_figure(table, dataset, path, size=(10, 5.4), dpi=150, legend_size=8):
     """Coverage against set size for every repair, one panel per shift, severity 3, LAC."""
-    figure, axes = plt.subplots(2, 4, figsize=(10, 5.4), sharex=True, sharey=True)
+    figure, axes = plt.subplots(2, 4, figsize=size, sharex=True, sharey=True)
     names = [*shifts.SHIFTS, "label"]
     for axis, shift in zip(axes.flat, names, strict=False):
         for method, number, colour, label in REPAIRS:
@@ -251,7 +251,7 @@ def main_figure(table, dataset, path):
     last = axes.flat[-1]
     last.axis("off")
     handles, labels = axes.flat[0].get_legend_handles_labels()
-    last.legend(handles, labels, loc="center", frameon=False, fontsize=8)
+    last.legend(handles, labels, loc="center", frameon=False, fontsize=legend_size)
     for axis in axes[:, 0]:
         axis.set_ylabel("coverage")
     for axis in (*axes[1, :3], axes[0, 3]):
@@ -259,7 +259,7 @@ def main_figure(table, dataset, path):
         axis.tick_params(labelbottom=True)
     figure.suptitle(f"{TITLES[dataset]}, severity 3, LAC", fontsize=11)
     figure.tight_layout()
-    figure.savefig(path, dpi=150)
+    figure.savefig(path, dpi=dpi)
     plt.close(figure)
 
 
