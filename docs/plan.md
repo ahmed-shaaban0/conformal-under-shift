@@ -50,6 +50,8 @@ Fixed in milestone 3, before the results of the new runs were looked at (noise a
 - [x] **3. Experiments.** All shifts, strengths, scores and repairs with five models, label shift, streams, statistics, figures, hypotheses checked one by one.
 - [x] **4. Report.** Four-page report in `paper/`, final README, every number checked against the result files.
 
+The second part, milestones 5 to 9, is planned in [plan2.md](plan2.md).
+
 ## Working rules
 
 - Every number in the README and the report comes from a script in this repository. Raw results are stored in `results/` as CSV or JSON, with seeds and settings.
