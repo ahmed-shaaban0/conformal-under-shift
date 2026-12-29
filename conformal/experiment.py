@@ -206,7 +206,7 @@ def severities_of(shift):
     return SEVERITIES if shift == "label" else SEVERITIES[1:]
 
 
-def run_member(dataset, seed, shift, images, order):
+def run_member(dataset, seed, shift, images, order, severities=None):
     """The outputs of one model for every severity, and its development logits."""
     model, mean, std = load_model(dataset, seed)
     dev_images, dev_labels, test_images = images
@@ -218,7 +218,7 @@ def run_member(dataset, seed, shift, images, order):
 
     clean_dev, clean_test = run(model, dev), run(model, test)
     out, dev_logits = {}, {0: clean_dev[0]}
-    for severity in severities_of(shift):
+    for severity in severities or severities_of(shift):
         if shift == "label":
             even, odd = np.arange(0, len(dev), 2), np.arange(1, len(dev), 2)
             shares = class_shares(order, LABEL_RATIOS[severity])
@@ -248,32 +248,42 @@ def run_member(dataset, seed, shift, images, order):
     return out, clean_test[0], dev_logits
 
 
+def logits_of(all_logits):
+    """Logits of the ensemble: the logarithm of the mean probabilities of its members."""
+    mean = np.mean([scores.probabilities(x) for x in all_logits], axis=0)
+    return np.log(np.maximum(mean, 1e-12))
+
+
+def combine_outputs(members):
+    """The ensemble in one condition: mean probabilities and all features side by side."""
+    joined = {}
+    for f in fields(Outputs):
+        pairs = [getattr(m, f.name) for m in members]
+        features = np.concatenate([p[1] for p in pairs], axis=1)
+        joined[f.name] = (logits_of([p[0] for p in pairs]), features)
+    return Outputs(**joined)
+
+
 def combine(members):
-    """The ensemble: the mean of the probabilities and all features side by side."""
-
-    def logits_of(all_logits):
-        mean = np.mean([scores.probabilities(x) for x in all_logits], axis=0)
-        return np.log(np.maximum(mean, 1e-12))
-
-    def pair(pairs):
-        return logits_of([p[0] for p in pairs]), np.concatenate([p[1] for p in pairs], axis=1)
-
-    outputs = {
-        key: Outputs(
-            **{f.name: pair([getattr(m[0][key], f.name) for m in members]) for f in fields(Outputs)}
-        )
-        for key in members[0][0]
-    }
+    """The ensemble of the outputs of `run_member`."""
+    outputs = {key: combine_outputs([m[0][key] for m in members]) for key in members[0][0]}
     clean_test = logits_of([m[1] for m in members])
     dev_logits = {s: logits_of([m[2][s] for m in members]) for s in members[0][2]}
     return outputs, clean_test, dev_logits
 
 
-def evaluate_model(dataset, name, shift, member, labels, dev_labels, order, splits):
+def model_settings(dataset, name):
+    """Temperature and RAPS settings chosen on clean development images."""
+    used = json.loads((RESULTS / "clean" / "settings.json").read_text())["models"]
+    return used[f"{dataset}-{name}"]
+
+
+def evaluate_model(
+    dataset, name, shift, member, labels, dev_labels, order, splits, settings, with_streams=True
+):
     """Rows of the methods, the conditions, the streams and the curves for one model."""
     outputs, clean_test_logits, dev_logits = member
-    used = json.loads((RESULTS / "clean" / "settings.json").read_text())["models"]
-    temperature, raps = used[f"{dataset}-{name}"]["temperature"], used[f"{dataset}-{name}"]["raps"]
+    temperature, raps = settings["temperature"], settings["raps"]
 
     def probabilities(logits):
         return scores.probabilities(logits, temperature)
@@ -321,7 +331,7 @@ def evaluate_model(dataset, name, shift, member, labels, dev_labels, order, spli
         rows += [key | row for row in results]
 
     stream_rows, curves = [], []
-    if shift not in ("clean", "label"):
+    if with_streams and shift not in ("clean", "label"):
         test_rows, curves = compare_streams(unadapted, labels, raps, splits, CALIBRATION_SIZE)
         dev_probs = {s: probabilities(x) for s, x in dev_logits.items()}
         dev_rows, _ = compare_streams(
@@ -350,16 +360,15 @@ def run(dataset, shift, splits=SPLITS):
     members, found = [], []
     for seed in SEEDS[dataset]:
         members.append(run_member(dataset, seed, shift, images, order))
+        name = f"seed{seed}"
+        common = (labels, dev_labels, order, splits)
         found.append(
             evaluate_model(
-                dataset, f"seed{seed}", shift, members[-1], labels, dev_labels, order, splits
+                dataset, name, shift, members[-1], *common, model_settings(dataset, name)
             )
         )
-    found.append(
-        evaluate_model(
-            dataset, "ensemble", shift, combine(members), labels, dev_labels, order, splits
-        )
-    )
+    settings = model_settings(dataset, "ensemble")
+    found.append(evaluate_model(dataset, "ensemble", shift, combine(members), *common, settings))
     rows, conditions, streams, curves = (sum(part, []) for part in zip(*found, strict=True))
     if streams:
         write_csv(folder / f"{dataset}-streams.csv", streams)

@@ -44,6 +44,15 @@ Written on 28 December 2026, after the results of the first part and before any 
 - Costs are given as labels asked for, set size, and share of images with coverage below 85 % while nobody knew.
 - **Judging:** by the numbers in the hypotheses, with 95 % intervals over models and kinds of shift. The new kinds of shift are opened once, after every setting is fixed.
 
+Fixed in milestone 5, before the coverage of any model on the new sets or of the transformer was computed:
+
+- H5 and H6 are judged with LAC. For H5 the coverage is the average of the three residual networks. The intervals there are over the 2,000 images, because the few images are the largest source of chance. The transformer and the ensemble are reported next to it.
+- The 2,000 images are divided into 1,000 for testing, 800 without labels and 200 with labels. The parts never overlap, so no repair sees a tested image. A control with 2,000 images of CIFAR-10 itself goes through the same steps, to separate the effect of the shift from that of the few images.
+- 50 labels "repair" if the mean coverage is at least 89 %, as in the first part. Adapted batch normalisation "helps" if it raises the coverage without other repair by at least one point more than in the control, or makes the sets with 50 labels at least 5 % smaller.
+- For H6 the set sizes are compared at equal coverage: with 50 new labels, without adaptation, in the 30 image shifts, on clean images, and on both new sets. The mean coverage without repair is taken over the 30 image shifts, with an interval over the six kinds.
+- The transformer has no batch normalisation. Its features are standardised before the linear layer, and adapting this step takes the place of adapted batch normalisation. There is one pretrained network, so nothing is said about the spread between transformers.
+- The image size of the transformer is chosen by the accuracy of a linear layer on development images, within the computing time at hand.
+
 ## Milestones
 
 - [ ] **5. Real shift and a stronger network.** Readers with checksums, transformer features, all repairs of the first part on both, tests, first answers to H5 and H6.
