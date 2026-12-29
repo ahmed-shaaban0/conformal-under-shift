@@ -1,10 +1,11 @@
-"""Download and load Fashion-MNIST and CIFAR-10.
+"""Download and load Fashion-MNIST, CIFAR-10 and the newly collected CIFAR-10.1 and 10.2.
 
 Images are returned as uint8 arrays of shape (number, channels, height, width).
 """
 
 import argparse
 import gzip
+import hashlib
 import tarfile
 import urllib.request
 from pathlib import Path
@@ -21,6 +22,23 @@ CIFAR_CLASSES = (
     "airplane", "automobile", "bird", "cat", "deer", "dog", "frog", "horse", "ship", "truck",
 )  # fmt: skip
 
+# file name: address and SHA-256 checksum
+NEW_SET_FILES = {
+    "cifar10.1_v6_data.npy": (
+        "https://raw.githubusercontent.com/modestyachts/CIFAR-10.1/master/datasets/",
+        "2997188e5816f5bd545dc77771b6227828c28146049fcecf3fa10775474cacc6",
+    ),
+    "cifar10.1_v6_labels.npy": (
+        "https://raw.githubusercontent.com/modestyachts/CIFAR-10.1/master/datasets/",
+        "ae40beda001693674edc94d925ee8268cfe68905f8f9aff800c8dcdfcd6c9448",
+    ),
+    "cifar102_test.npz": (
+        "https://raw.githubusercontent.com/modestyachts/cifar-10.2/master/",
+        "e4fd6462bd5141ed293acd52ea570952f65d1bfd4ec9b068f87742f75a7a632e",
+    ),
+}
+NEW_SETS = ("cifar10.1", "cifar10.2")
+
 DEV_SIZE = 5000
 DEV_SEED = 0
 
@@ -33,6 +51,14 @@ def download(url, path):
     partial = path.parent / (path.name + ".part")
     urllib.request.urlretrieve(url, partial)
     partial.rename(path)
+    return path
+
+
+def verify(path, sha256):
+    """Raise an error if the file does not have this checksum."""
+    found = hashlib.sha256(path.read_bytes()).hexdigest()
+    if found != sha256:
+        raise ValueError(f"{path} has the checksum {found} instead of {sha256}")
     return path
 
 
@@ -93,8 +119,28 @@ def load_cifar10(root=DATA_DIR):
         )
 
 
+def load_new_set(name, root=DATA_DIR):
+    """Images and labels of CIFAR-10.1 (version 6) or of the test part of CIFAR-10.2."""
+
+    def fetch(file):
+        address, sha256 = NEW_SET_FILES[file]
+        return verify(download(address + file, root / name / file), sha256)
+
+    if name == "cifar10.1":
+        images = np.load(fetch("cifar10.1_v6_data.npy"))
+        labels = np.load(fetch("cifar10.1_v6_labels.npy"))
+    elif name == "cifar10.2":
+        with np.load(fetch("cifar102_test.npz")) as arrays:
+            images, labels = arrays["images"], arrays["labels"]
+            if tuple(arrays["label_names"]) != CIFAR_CLASSES:
+                raise ValueError("the classes of CIFAR-10.2 are in another order")
+    else:
+        raise ValueError(f"unknown image set {name!r}")
+    return images.transpose(0, 3, 1, 2).copy(), labels.astype(np.int64)
+
+
 def load(dataset, root=DATA_DIR):
-    """Load one of the two data sets by name."""
+    """Load Fashion-MNIST or CIFAR-10 by name."""
     loaders = {"fashion": load_fashion, "cifar10": load_cifar10}
     return loaders[dataset](root)
 
@@ -114,6 +160,8 @@ def main():
     for dataset in parser.parse_args().datasets:
         train_images, _, test_images, _ = load(dataset)
         print(dataset, train_images.shape, test_images.shape)
+    for name in NEW_SETS:
+        print(name, load_new_set(name)[0].shape)
 
 
 if __name__ == "__main__":
