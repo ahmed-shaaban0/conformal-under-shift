@@ -1,0 +1,11 @@
+dataset,model,severity,adapted,accuracy,domain_penalty,domain_log_loss,effective_size
+cifar10,transformer,1,0,0.9214,10,0.50701,1150.48
+cifar10,transformer,1,1,0.9236,10,0.50701,1150.48
+cifar10,transformer,2,0,0.9033,10,0.315337,161.65
+cifar10,transformer,2,1,0.9048,10,0.315337,161.65
+cifar10,transformer,3,0,0.8549,10,0.1521,43.532
+cifar10,transformer,3,1,0.8716,10,0.1521,43.5401
+cifar10,transformer,4,0,0.6991,10,0.0501967,6.14073
+cifar10,transformer,4,1,0.775,10,0.0501967,6.14073
+cifar10,transformer,5,0,0.4691,1,0.013614,2.44329
+cifar10,transformer,5,1,0.6118,1,0.013614,2.44329

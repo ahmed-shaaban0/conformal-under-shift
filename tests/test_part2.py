@@ -3,7 +3,7 @@
 import numpy as np
 import pytest
 
-from conformal import experiment, real, strong
+from conformal import experiment, part2, real, repeat_rows, shifts, strong
 
 
 def fake_features(number=3000, seed=0):
@@ -90,3 +90,35 @@ def test_ensemble_joins_features_and_averages_probabilities():
     joined = experiment.combine_outputs([experiment.Outputs(p, p, p, p) for p in pairs])
     assert joined.test[1].shape == (5, 8)
     assert np.exp(joined.new[0]).sum(axis=1) == pytest.approx(np.ones(5))
+
+
+def test_repeated_rows_are_matched_by_their_keys():
+    stored = [{"split": str(i), "coverage": f"0.{i}", "set_size": "1"} for i in range(1, 5)]
+    again = [{"split": 3, "coverage": 0.3, "set_size": 1.5}]
+    found = repeat_rows.differences(stored, again, ("split",))
+    assert found == {"coverage": pytest.approx(0), "set_size": pytest.approx(0.5)}
+    with pytest.raises(ValueError, match="once"):
+        repeat_rows.differences(stored + stored[:1], again, ("split",))
+
+
+def test_adapted_statistics_help_only_above_the_limits_of_the_plan():
+    def helps(gain, ratio):
+        found = [
+            part2.entry("H5", "set", "resnet", "adapted_gain_over_control", gain),
+            part2.entry("H5", "set", "resnet", "size_ratio_50_labels", ratio),
+        ]
+        return part2.adaptation_helps(found, "set")
+
+    assert not helps(0.009, 0.96)
+    assert helps(0.02, 1.0) and helps(0.0, 0.9)
+
+
+def test_interval_over_kinds_of_shift_uses_the_mean_of_each_kind():
+    table = {
+        ("resnet", kind, severity, 0, "none", 0, "lac"): {"coverage": i / 10 + severity / 100}
+        for i, kind in enumerate(shifts.SHIFTS)
+        for severity in range(1, 6)
+    }
+    mean, half = part2.over_kinds(table, "resnet", 0, "none", 0, "coverage")
+    assert mean == pytest.approx(0.28)
+    assert half == pytest.approx(2.5706 * np.std(np.arange(6) / 10, ddof=1) / np.sqrt(6), abs=1e-4)
