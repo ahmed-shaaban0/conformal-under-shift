@@ -19,6 +19,7 @@ image how often its set held the true label and how large it was on average.
 """
 
 import argparse
+import pickle
 
 import numpy as np
 import torch
@@ -28,6 +29,7 @@ from conformal.model import adapt_batchnorm, predict
 from conformal.train import RESULTS, SEEDS, load_model
 
 FOLDER = RESULTS / "part2" / "real"
+PARTIAL = data.DATA_DIR / "part2"
 CASES = ("control", *data.NEW_SETS)
 MODELS = (*(f"seed{s}" for s in SEEDS["cifar10"]), "ensemble", strong.NAME)
 UNLABELLED, POOL, TESTED = 800, max(experiment.FEW_LABELS), 1000
@@ -71,28 +73,73 @@ def divide(rest, seed):
     return order[:POOL], order[POOL : POOL + TESTED]
 
 
-def member_outputs(name, dev, clean, new, unlabelled, cached):
-    """Outputs of one model before and after it is adapted to the unlabelled images."""
+def network(name):
+    """A function from images to (logits, features), and one that adapts it to other images."""
+    model, mean, std = load_model("cifar10", int(name.removeprefix("seed")))
+
+    def run(net):
+        return lambda images: predict(net, torch.from_numpy(images), mean, std)
+
+    def adapt(images):
+        batch = torch.from_numpy(images)
+        return run(adapt_batchnorm(model, batch, mean, std, batch_size=UNLABELLED))
+
+    return run(model), adapt
+
+
+def member_outputs(name, images, unlabelled=None):
+    """(logits, features) of one model for each group of images.
+
+    With the indices `unlabelled` the model is first adapted to these new images. For the
+    transformer the images are given as their features.
+    """
     if name == strong.NAME:
         head = strong.load_head()
-        nets = (head, head.adapted(cached["new"][unlabelled]))
-        parts = ("dev", "new", "clean", "new")
-        found = [[net(cached[part]) for part in parts] for net in nets]
+        run, adapt = head, head.adapted
     else:
-        model, mean, std = load_model("cifar10", int(name.removeprefix("seed")))
-        images = [torch.from_numpy(x) for x in (dev, new, clean)]
-        adapted = adapt_batchnorm(
-            model, images[1][torch.from_numpy(unlabelled)], mean, std, batch_size=UNLABELLED
-        )
-        found = []
-        for net in (model, adapted):
-            old, tested, calibrated = (predict(net, x, mean, std) for x in images)
-            found.append((old, tested, calibrated, tested))
-    out = []
-    for old, seen, calibrated, tested in found:
-        seen = tuple(x[unlabelled] for x in seen)
-        out.append(experiment.Outputs(old, seen, calibrated, tested))
-    return out
+        run, adapt = network(name)
+    if unlabelled is not None:
+        run = adapt(images["new"][unlabelled])
+    return {group: run(x) for group, x in images.items()}
+
+
+def as_outputs(found, unlabelled):
+    """In the form that the first part uses. The domain classifier sees the unlabelled images."""
+    seen = tuple(x[unlabelled] for x in found["new"])
+    return experiment.Outputs(found["dev"], seen, found["clean"], found["new"])
+
+
+class Case:
+    """The images of one case, and the outputs of the models before they are adapted."""
+
+    def __init__(self, name, models=MODELS, cache=strong.CACHE):
+        self.name, self.models = name, models
+        new, self.labels, self.allowed = load_case(name)
+        train_images, _, clean, self.clean_labels = data.load("cifar10")
+        dev = train_images[data.dev_split(len(train_images))[1]]
+        self.seeds = [f"seed{s}" for s in SEEDS["cifar10"]] if "ensemble" in models else []
+        self.single = list(dict.fromkeys([*self.seeds, *(m for m in models if m != "ensemble")]))
+        self.images = dict.fromkeys(self.single, {"dev": dev, "clean": clean, "new": new})
+        if strong.NAME in models:
+            files = {"dev": "dev", "clean": "test", "new": name}
+            self.images[strong.NAME] = {
+                group: strong.features_of(files[group], x, cache)
+                for group, x in {"dev": dev, "clean": clean, "new": new}.items()
+            }
+        self.plain = {m: member_outputs(m, self.images[m]) for m in self.single}
+
+    def outputs(self, unlabelled):
+        """For each model the outputs before and after it is adapted to these images."""
+        out = {}
+        for m in self.single:
+            adapted = member_outputs(m, self.images[m], unlabelled)
+            out[m] = [as_outputs(found, unlabelled) for found in (self.plain[m], adapted)]
+        if self.seeds:
+            out["ensemble"] = [
+                experiment.combine_outputs([out[m][adapted] for m in self.seeds])
+                for adapted in (0, 1)
+            ]
+        return out
 
 
 def judge_division(clean, new, weights, labels, clean_labels, clean_part, pool, tested):
@@ -141,33 +188,20 @@ def settings_of(name):
     return strong.settings() if name == strong.NAME else experiment.model_settings("cifar10", name)
 
 
-def run_draw(case, draw, models=MODELS, repeats=REPEATS, cache=strong.CACHE):
+def run_draw(case, draw, repeats=REPEATS):
     """All divisions of one draw of unlabelled images.
 
-    Returns the rows, the stream rows, the accuracies and, for the average over the divisions of
+    Returns the rows, the stream rows, the conditions and, for the average over the divisions of
     each image, arrays of shape (models, adapted, methods, scores, images) and a count per image.
     """
-    new, labels, allowed = load_case(case)
-    train_images, _, clean, clean_labels = data.load("cifar10")
-    dev = train_images[data.dev_split(len(train_images))[1]]
-    unlabelled, rest = unlabelled_draw(len(new), draw)
-    cached = {}
-    if strong.NAME in models:
-        sets = (("dev", "dev", dev), ("clean", "test", clean), ("new", case, new))
-        cached = {part: strong.features_of(file, x, cache) for part, file, x in sets}
-    seeds = [f"seed{s}" for s in SEEDS["cifar10"]] if "ensemble" in models else []
-    single = dict.fromkeys([*seeds, *(name for name in models if name != "ensemble")])
-    outputs = {name: member_outputs(name, dev, clean, new, unlabelled, cached) for name in single}
-    if "ensemble" in models:
-        members = [outputs[name] for name in seeds]
-        outputs["ensemble"] = [
-            experiment.combine_outputs([m[adapted] for m in members]) for adapted in (0, 1)
-        ]
-    shape = (len(models), 2, len(METHODS), len(scores.SCORES), len(new))
-    covered, size, tests = np.zeros(shape), np.zeros(shape), np.zeros(len(new))
+    models, labels, clean_labels = case.models, case.labels, case.clean_labels
+    unlabelled, rest = unlabelled_draw(len(labels), draw)
+    outputs = case.outputs(unlabelled)
+    shape = (len(models), 2, len(METHODS), len(scores.SCORES), len(labels))
+    covered, size, tests = np.zeros(shape), np.zeros(shape), np.zeros(len(labels))
     divisions = {}
     for seed in range(REPEATS * draw, REPEATS * draw + repeats):
-        order = np.random.default_rng([8, seed]).permutation(allowed)
+        order = np.random.default_rng([8, seed]).permutation(case.allowed)
         clean_parts = np.split(order, [evaluate.CALIBRATION_SIZE])
         divisions[seed] = (*clean_parts, *divide(rest, seed))
         tests[divisions[seed][3]] += 1
@@ -182,7 +216,7 @@ def run_draw(case, draw, models=MODELS, repeats=REPEATS, cache=strong.CACHE):
             )
             clean_probs = scores.probabilities(o.calibration[0], used["temperature"])
             new_probs = scores.probabilities(o.test[0], used["temperature"])
-            key = {"set": case, "model": name, "adapted": adapted}
+            key = {"set": case.name, "model": name, "adapted": adapted}
             conditions.append(
                 key
                 | {
@@ -194,8 +228,8 @@ def run_draw(case, draw, models=MODELS, repeats=REPEATS, cache=strong.CACHE):
                 }
             )
             for seed, (clean_part, clean_tested, pool, tested) in divisions.items():
-                u_clean = np.random.default_rng([2, seed]).random(len(clean))
-                u_new = np.random.default_rng([7, seed]).random(len(new))
+                u_clean = np.random.default_rng([2, seed]).random(len(clean_labels))
+                u_new = np.random.default_rng([7, seed]).random(len(labels))
                 for s, score in enumerate(scores.SCORES):
                     a = scores.score(score, clean_probs, u_clean, **used["raps"])
                     b = scores.score(score, new_probs, u_new, **used["raps"])
@@ -218,20 +252,26 @@ def run_draw(case, draw, models=MODELS, repeats=REPEATS, cache=strong.CACHE):
                         found = judge_stream(
                             a, b, labels, clean_labels, clean_part, clean_tested, tested
                         )
-                        start = {"set": case, "model": name, "split": seed, "score": score}
+                        start = {"set": case.name, "model": name, "split": seed, "score": score}
                         streams += [start | row for row in found]
     return rows, streams, conditions, covered, size, tests
 
 
 def run(case):
+    """All draws of one case. Finished draws are kept, so that a stopped run can go on."""
     path = FOLDER / f"{case}.csv"
     if path.exists():
         print(f"{case} is done already")
         return
-    found = []
-    for draw in range(DRAWS):
-        found.append(run_draw(case, draw))
+    images, partial = Case(case), [PARTIAL / f"{case}-{draw}.pkl" for draw in range(DRAWS)]
+    PARTIAL.mkdir(parents=True, exist_ok=True)
+    for draw, file in enumerate(partial):
+        if not file.exists():
+            result = pickle.dumps(run_draw(images, draw))
+            file.with_suffix(".part").write_bytes(result)
+            file.with_suffix(".part").rename(file)
         print(case, "draw", draw, flush=True)
+    found = [pickle.loads(file.read_bytes()) for file in partial]
     rows, streams, conditions, covered, size, tests = zip(*found, strict=True)
     tests = sum(tests)
     FOLDER.mkdir(parents=True, exist_ok=True)
@@ -240,11 +280,13 @@ def run(case):
         covered=(sum(covered) / tests).astype(np.float32),
         size=(sum(size) / tests).astype(np.float32),
         tests=tests.astype(np.int64),
-        labels=load_case(case)[1],
+        labels=images.labels,
     )
     evaluate.write_csv(FOLDER / f"{case}-streams.csv", sum(streams, []))
     evaluate.write_csv(FOLDER / f"{case}-conditions.csv", sum(conditions, []))
     evaluate.write_csv(path, sum(rows, []))  # written last: it marks the case as done
+    for file in partial:
+        file.unlink()
 
 
 def write_distances():

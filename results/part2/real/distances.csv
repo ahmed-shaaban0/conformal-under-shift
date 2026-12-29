@@ -1,0 +1,7 @@
+set,compared_with,smallest,median
+cifar10.1,train,0.0749899,0.172276
+cifar10.1,dev,0.077466,0.183457
+cifar10.1,test,0.0729617,0.179225
+cifar10.2,train,0.0652762,0.178397
+cifar10.2,dev,0.0651107,0.189656
+cifar10.2,test,0.0462832,0.185422
