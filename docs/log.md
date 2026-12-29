@@ -102,3 +102,36 @@ Decisions:
 - The open points of milestone 3 stay as they are and are listed under limits: the step size at the end of the grid, streams without adapted batch normalisation, the smaller last batch, and H2 to H4 judged with LAC.
 
 All four milestones are done.
+
+## 2026-12-29: milestone 5, real shift and a stronger network
+
+Done:
+
+- Readers for CIFAR-10.1 and 10.2 with checksums, the port of the Ti/16 transformer (`conformal/vit.py`), its linear layer and all repairs under every shift (`conformal/strong.py`), and all repairs on the new sets and a control (`conformal/real.py`).
+- `conformal/part2.py` for statistics, figures and tables, `conformal/repeat_rows.py` for repeated rows, and `docs/results2.md`, whose numbers `conformal/check.py` checks.
+
+Main numbers, LAC, CIFAR-10.1 / 10.2:
+
+- Coverage without repair: residual networks 80.9 / 76.7 %, transformer 79.9 / 77.5 %. With 50 labels all are between 89.7 and 90.3 %.
+- Gain of adapted batch normalisation over the control: 0.5 / 0.5 points.
+- Under the 30 image shifts the transformer covers 57.7 % without repair (residual networks 57.6 %). With 50 labels its sets hold 2.71 instead of 3.75 labels.
+- H5 is half right: the coverage on CIFAR-10.2 is below the expected range. H6 is wrong in its first half (smaller sets in 30 of 33 conditions) and holds in its second.
+
+Checks:
+
+- The port gives the same features as the implementation in the `timm` package on 32 images at 224 pixels.
+- No new image is a near copy of a CIFAR-10 image in pixel distance (`results/part2/real/distances.csv`).
+- `repeat_rows`: 8 rows drawn at random (3 of the first part, 2 of the transformer, 3 of the new sets) were computed again from the images with all rows of the same model and condition. All agree up to the rounding of the files.
+
+Decisions:
+
+- The rules for judging H5 and H6 were written into the plan before the results.
+- Ten divisions share one draw of 800 unlabelled images, because each draw needs its own adapted networks.
+- The transformer works at 192 pixels. Its accuracy was still rising with the size, so 224 pixels would probably be a little better.
+- `evaluate_model` in `conformal/experiment.py` now takes the settings of the scores as an argument. The rows of the first part do not change.
+
+Open problems for milestone 6:
+
+- The mean set size does not change on the new sets while the coverage falls by 9 to 14 points. A predictor built on set sizes alone will miss this.
+- The features of the transformer under shift are not stored in the repository, because they are too large. They need more than an hour to compute.
+- Overlap between ImageNet-21k and the test sets was not checked.

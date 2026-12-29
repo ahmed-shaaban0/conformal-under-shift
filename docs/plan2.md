@@ -55,7 +55,7 @@ Fixed in milestone 5, before the coverage of any model on the new sets or of the
 
 ## Milestones
 
-- [ ] **5. Real shift and a stronger network.** Readers with checksums, transformer features, all repairs of the first part on both, tests, first answers to H5 and H6.
+- [x] **5. Real shift and a stronger network.** Readers with checksums, transformer features, all repairs of the first part on both, tests, first answers to H5 and H6.
 - [ ] **6. An alarm without labels.** The predictors, tests on kinds of shift left out, where they fail and why, first answer to H7.
 - [ ] **7. Labels one at a time.** Sequential tests, streams, error rates checked by simulation, first answer to H8.
 - [ ] **8. Robust sets, small batches, and who pays.** Robust conformal prediction, better use of few labels, small and mixed batches, coverage per class, first answer to H9.

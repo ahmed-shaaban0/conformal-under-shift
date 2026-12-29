@@ -14,6 +14,8 @@ Each panel is one shift at severity 3 of 5. The dotted line is the promise, so a
 
 The full story is in the four-page report, [paper/report.pdf](paper/report.pdf). The hypotheses, label shift, streams and clean images are in [docs/results.md](docs/results.md), the question, methods and milestones in [docs/plan.md](docs/plan.md).
 
+A second part is under way ([plan](docs/plan2.md)): an alarm without labels, labels asked for one at a time, images collected again by other people, and a stronger network. Its first results, on CIFAR-10.1, CIFAR-10.2 and a vision transformer, are on their [own page](docs/results2.md).
+
 ## Results under shift
 
 The LAC score over all 30 conditions (6 shifts, 5 severities) of each data set, averaged over the single models (5 on Fashion-MNIST, 3 on CIFAR-10) and 100 splits. "Coverage" is the mean over the conditions, "lowest" the worst condition, and "restored" counts the conditions with at least 89 % coverage.

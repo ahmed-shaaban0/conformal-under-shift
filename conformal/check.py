@@ -1,4 +1,4 @@
-"""Check every number in the README, docs/results.md and the report against the result files.
+"""Check every number in the README, the result pages and the report against the result files.
 
     python -m conformal.check
 
@@ -14,10 +14,22 @@ from pathlib import Path
 
 import numpy as np
 
-from conformal import analysis, data, evaluate, experiment, figures, report, shifts
+from conformal import (
+    analysis,
+    data,
+    evaluate,
+    experiment,
+    figures,
+    part2,
+    real,
+    report,
+    shifts,
+    strong,
+    vit,
+)
 from conformal.train import RESULTS, SEEDS
 
-TEXTS = ("README.md", "docs/results.md", "paper/report.typ")
+TEXTS = ("README.md", "docs/results.md", "docs/results2.md", "paper/report.typ")
 
 
 def read_text(path):
@@ -34,7 +46,7 @@ def read_text(path):
 
 
 def normalise(text):
-    text = re.sub(r"CIFAR-10|\bH[1-4]\b", "NAME", text)
+    text = re.sub(r"CIFAR-10(\.[12])?|ImageNet-21k|Ti/16|\bH(10|[1-9])\b", "NAME", text)
     return " ".join(text.split())
 
 
@@ -371,7 +383,129 @@ def phrases():
         assert restored(dataset, 0, "labels", min(labelled)) == 30
         for score in ("aps", "raps"):
             assert h("labels_restore", dataset, score) == "30"
-    return {"README.md": readme, "docs/results.md": results, "paper/report.typ": paper}
+    return {
+        "README.md": readme,
+        "docs/results.md": results,
+        "docs/results2.md": part2_phrases(),
+        "paper/report.typ": paper,
+    }
+
+
+def part2_phrases():
+    """The phrases of docs/results2.md, from results/part2."""
+    table, shifted = part2.real_lookup(part2.real_summary()), part2.shift_lookup()
+    found = part2.hypothesis_5(table) + part2.hypothesis_6(shifted, table)
+    values = {(r["case"], r["models"], r["quantity"]): (r["value"], r["half_width"]) for r in found}
+    new, groups = data.NEW_SETS, ("resnet", "transformer")
+    recovered = experiment.RECOVERED
+
+    def pct(value):
+        return f"{100 * value:.1f} %"
+
+    def ci(case, models, quantity):
+        value, half = values[case, models, quantity]
+        return f"{100 * value:.1f} ± {100 * half:.1f}"
+
+    def both(function, form="{} and {}"):
+        return form.format(*(function(c) for c in new))
+
+    def cell(case, group, adapted, method, labels, measure):
+        return table[case, group, adapted, method, labels, "lac"][measure]
+
+    def shift_mean(group, adapted, method, labels, measure="set_size"):
+        return f"{part2.over_kinds(shifted, group, adapted, method, labels, measure)[0]:.2f}"
+
+    def restored(group, method):
+        keys = [(group, *c, 0, method, 0, "lac") for c in part2.CONDITIONS]
+        return sum(shifted[k]["coverage"] >= recovered for k in keys)
+
+    # statements in words that rest on numbers
+    larger = {
+        c for c, m, q in values if q == "size_ratio_50_labels" and m == "both"
+        and values[c, m, q][0] >= 1
+    }  # fmt: skip
+    assert larger == {"noise-4", "noise-5", "rotation-1"}
+    for case in new:
+        assert not part2.adaptation_helps(found, case)
+        for group in groups:
+            assert abs(values[case, group, "adapted_gain"][0]) < 0.01
+            assert cell(case, group, 0, "weighted", 0, "coverage") < recovered
+            assert cell(case, group, 0, "labels", 50, "coverage") >= recovered
+    residual = [evaluate.load_outputs("cifar10", f"seed{s}") for s in SEEDS["cifar10"]]
+    accuracy = np.mean([(o["test_logits"].argmax(1) == o["test_labels"]).mean() for o in residual])
+    distances = evaluate.read_csv(real.FOLDER / "distances.csv")
+    sizes = {}
+    for r in evaluate.read_csv(strong.FOLDER / "sizes.csv"):
+        sizes[int(r["size"])] = max(sizes.get(int(r["size"]), 0), float(r["dev_accuracy"]))
+    used = strong.settings()
+    assert used["image_size"] == strong.SIZE and used["weights"] == vit.NAME
+    half = {round(100 * cell(c, g, 0, "none", 0, "coverage_half_width")) for c in new
+            for g in groups}  # fmt: skip
+    assert half == {2}
+
+    phrases = [
+        "milestone 5 is done",
+        "at the 90 % promise",
+        "falls below 88 % but stays above 80 %, 50 labels repair it",
+        "the residual networks cover "
+        + both(lambda c: ci(c, "resnet", "coverage") + f" % of {part2.SET_TITLES[c]}"),
+        "50 labels bring both back, to "
+        + both(lambda c: pct(values[c, "resnet", "coverage_50_labels"][0])),
+        "adds " + both(lambda c: ci(c, "resnet", "adapted_gain_over_control")) + " points more",
+        "stays below 85 %",
+        f"With 50 labels its sets are smaller in {values['all', 'both', 'transformer_smaller'][0]} "
+        f"of {values['all', 'both', 'conditions'][0]} conditions",
+        "noise at severities 4 and 5 and rotation at severity 1",
+        f"it covers {ci('image shifts', 'transformer', 'coverage_lac')} %, and the residual "
+        f"networks {ci('image shifts', 'resnet', 'coverage_lac')} %",
+        "are 2,000 images each",
+        "control is 2,000 test images",
+        "2,000 images are divided "
+        f"{real.DRAWS * real.REPEATS} times into {real.TESTED:,} tested images, "
+        f"{real.UNLABELLED} without labels and {real.POOL} with labels",
+        f"statistics of the {real.UNLABELLED} images",
+        "95 % intervals over the images",
+        f"they hold {cell(new[0], 'resnet', 0, 'none', 0, 'set_size'):.2f} labels, as in the "
+        f"control with {cell('control', 'resnet', 0, 'none', 0, 'set_size'):.2f}",
+        "with the transformer ("
+        + both(lambda c: pct(cell(c, "transformer", 0, "weighted", 0, "coverage")))
+        + ") than with the residual networks ("
+        + both(lambda c: pct(cell(c, "resnet", 0, "weighted", 0, "coverage"))),
+        f"does not reach {100 * recovered:.0f} %",
+        "50 labels cost larger sets: "
+        + both(lambda c: f"{cell(c, 'resnet', 0, 'labels', 50, 'set_size'):.2f}")
+        + " labels for the residual networks, "
+        + both(lambda c: f"{cell(c, 'transformer', 0, 'labels', 50, 'set_size'):.2f}")
+        + " for the transformer",
+        f"difference is {min(float(r['smallest']) for r in distances):.3f} on a scale from 0 to 1",
+        f"a stream {real.TESTED:,} images of CIFAR-10 are followed by {real.TESTED:,} new ones",
+        f"step {real.GAMMAS[0]} is the one of the authors of adaptive conformal inference, and "
+        f"{real.GAMMAS[1]} was chosen",
+        f"at {strong.SIZE} pixels with a linear layer",
+        f"accuracy is {pct(used['accuracy'])}, against {pct(accuracy)} for",
+        f"over the {len(part2.CONDITIONS)} image-shift conditions",
+        "with 50 labels against severity",
+        f"the transformer restores {restored('transformer', 'none')} of 30 conditions",
+        f"With 50 labels its sets hold {shift_mean('transformer', 0, 'labels', 50)} labels instead "
+        f"of {shift_mean('resnet', 0, 'labels', 50)}",
+        f"catch up: {shift_mean('resnet', 1, 'labels', 50)} labels against "
+        f"{shift_mean('transformer', 1, 'labels', 50)}",
+        f"restores {restored('transformer', 'weighted')} of 30 conditions with the transformer and "
+        f"{restored('resnet', 'weighted')} with the residual networks, with sets of "
+        f"{shift_mean('transformer', 0, 'weighted', 0)} and "
+        f"{shift_mean('resnet', 0, 'weighted', 0)} labels",
+        "has only 2,000 images, so the coverage is known to about ±2 points",
+        f"({pct(sizes[160])} at 160 pixels and {pct(sizes[strong.SIZE])} at {strong.SIZE} pixels",
+        f"{strong.SIZE} pixels were chosen",
+    ]
+    for text in (
+        part2.accuracy_table_text(part2.accuracies()),
+        part2.real_table_text(table),
+        part2.shift_table_text(shifted),
+        part2.stream_table_text(),
+    ):
+        phrases += text.splitlines()[2:]
+    return phrases
 
 
 def check():
