@@ -101,3 +101,17 @@ def test_stored_coverage_needs_every_row():
     assert alarm.stored_coverage(rows, "seed0", range(1, 3)) == pytest.approx(0.15)
     with pytest.raises(ValueError, match="missing"):
         alarm.stored_coverage(rows, "seed0", range(3, 5))
+
+
+def test_stored_predictions_follow_from_the_stored_inputs():
+    rows = [r for r in alarm_report.load() if (r["dataset"], r["model"]) == ("cifar10", "seed0")]
+    stored = [
+        r
+        for r in alarm_report.load_predictions()
+        if (r["dataset"], r["model"]) == ("cifar10", "seed0")
+    ]
+    again = alarm_report.predictions(rows)
+    assert len(again) == len(stored)
+    for a, b in zip(again, stored, strict=True):
+        assert (a["case"], a["severity"], a["n"]) == (b["case"], b["severity"], b["n"])
+        assert a["selected"] == pytest.approx(b["selected"], abs=2e-3)

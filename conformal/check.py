@@ -15,6 +15,8 @@ from pathlib import Path
 import numpy as np
 
 from conformal import (
+    alarm,
+    alarm_report,
     analysis,
     data,
     evaluate,
@@ -386,7 +388,7 @@ def phrases():
     return {
         "README.md": readme,
         "docs/results.md": results,
-        "docs/results2.md": part2_phrases(),
+        "docs/results2.md": part2_phrases() + alarm_phrases(),
         "paper/report.typ": paper,
     }
 
@@ -444,7 +446,7 @@ def part2_phrases():
     assert half == {2}
 
     phrases = [
-        "milestone 5 is done",
+        "milestones 5 and 6 are done",
         "at the 90 % promise",
         "falls below 88 % but stays above 80 %, 50 labels repair it",
         "the residual networks cover "
@@ -505,6 +507,94 @@ def part2_phrases():
         part2.stream_table_text(),
     ):
         phrases += text.splitlines()[2:]
+    return phrases
+
+
+def alarm_phrases():
+    """The phrases of docs/results2.md about the alarm, from results/part2/alarm."""
+    found = alarm_report.load_predictions()
+    table = alarm_report.lookup(alarm_report.summarise(found))
+    facts = alarm_report.facts(alarm_report.load())
+    resnet, vit_, fashion = (facts[g] for g in ("resnet", "transformer", "fashion"))
+
+    def cell(name, case="shifts", group="resnet", measure="mae", number="all"):
+        return table[group, number, case, name][measure]
+
+    def pts(*args, **kwargs):
+        return alarm_report.points(cell(*args, **kwargs))
+
+    def signed(*args, **kwargs):
+        return f"{100 * abs(cell(*args, **kwargs)):.1f}"
+
+    def interval(group):
+        return (
+            f"{pts('selected', group=group)} ± {pts('selected', group=group, measure='half_width')}"
+        )
+
+    sets = ("cifar10.1", "cifar10.2")
+    # statements in words that rest on numbers
+    judged = {c: cell("selected", c) for c in shifts.SHIFTS}
+    assert sorted(judged, key=judged.get)[:2] == ["darkness", "occlusion"]
+    assert sorted(judged, key=judged.get)[-2:] == ["rotation", "contrast"]
+    assert cell("selected", measure="missed") == 0 and vit_["fine"] == 0
+    assert cell("selected", "control", measure="false_alarm") == 0
+    assert all(cell("selected", c, measure="bias") > 0 for c in sets)
+    assert cell("selected", "label", measure="bias") < 0
+    assert abs(resnet["target_gap"] - vit_["target_gap"]) < 0.001
+    missed = [cell("selected", c, measure="missed") for c in sets]
+    assert missed[0] == missed[1]
+
+    assert min(alarm_report.METHODS, key=cell) == "regression" and cell("regression") > 0.05
+    reference = len(alarm.halves(data.DEV_SIZE)[0])
+    phrases = [
+        "mean error below 5 points",
+        f"off by {interval('resnet')} points (on the transformer by {interval('transformer')})",
+        f"the judged one is off by {pts('selected', 'label')} points",
+        f"on {reference:,} new images",
+        f"another {reference:,} clean images",
+        "95 % intervals over the six kinds",
+        f"below a predicted {100 * alarm_report.ALARM:.0f} %",
+        f"below {100 * alarm_report.BROKEN:.0f} % coverage",
+        f"at {100 * alarm_report.FINE:.0f} % or more with one",
+        f"(five on Fashion-MNIST, three on CIFAR-10) have {resnet['conditions']} shifted "
+        f"conditions, of which {resnet['broken']} are below 85 % and {resnet['fine']} at 89 % or",
+        f"The transformer has {vit_['conditions']}, of which {vit_['broken']} are below 85 % and "
+        "none at 89 % or more",
+        "lines fitted to all six kinds",
+        f"No predictor is below 5 points there; the closest is the regression on all, at "
+        f"{pts('regression')}",
+        f"also stays above the target: {pts('selected', group='fashion')} points on "
+        f"Fashion-MNIST and {pts('selected', group='cifar10')} on CIFAR-10",
+        f"{100 * resnet['overconfidence']:.1f} points above their accuracy, and that of the "
+        f"transformer {100 * vit_['overconfidence']:.1f} points",
+        f"at severity 5 the Fashion-MNIST networks are right "
+        f"{100 * fashion['contrast_accuracy']:.1f} % of the time and report "
+        f"{100 * fashion['contrast_confidence']:.1f} %",
+        f"by {signed('atc', measure='bias')} points on average",
+        f"contrast ({pts('selected', 'contrast')} points) and rotation "
+        f"({pts('selected', 'rotation')}), and best for darkness ({pts('selected', 'darkness')}) "
+        f"and occlusion ({pts('selected', 'occlusion')})",
+        "A line learnt on five kinds",
+        f"in {100 * cell('selected', measure='false_alarm'):.0f} % of the conditions",
+        f"With 20 labelled new images the error is {pts('labels_20')} points, about the same, "
+        f"and with 50 it is {pts('labels_50')}",
+        f"guesses {signed('selected', 'label', measure='bias')} points too low",
+        f"Assuming 90 % is off by only {pts('promise', 'label')} points",
+        f"thresholded confidence by {pts('atc', 'label')}",
+        f"too high by {pts('selected', sets[0])} points on CIFAR-10.1 and "
+        f"{pts('selected', sets[1])} on CIFAR-10.2",
+        f"in {100 * (1 - missed[0]):.0f} % of the cases",
+        f"With 100 unlabelled images instead of {reference:,} the judged predictor is off by "
+        f"{pts('selected', number='100')} instead of {pts('selected')} points on the residual "
+        f"networks, and by {pts('selected', group='transformer', number='100')} instead of "
+        f"{pts('selected', group='transformer')} on the transformer",
+        f"all {data.DEV_SIZE:,} development images",
+        f"coverage of {reference:,} reference images",
+        f"differ by {100 * resnet['target_gap']:.1f} points on average",
+    ]
+    for text in (alarm_report.main_table_text(table), alarm_report.number_table_text(table)):
+        head, _, *body = text.splitlines()
+        phrases += [head, *body]
     return phrases
 
 

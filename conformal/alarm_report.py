@@ -364,6 +364,47 @@ def error_figure(table, path):
     plt.close(figure)
 
 
+def load_predictions(folder=alarm.FOLDER):
+    """The stored predictions, with numbers as floats."""
+    texts = ("dataset", "model", "n", "case", "chosen")
+    return [
+        {k: v if k in texts else float(v) for k, v in r.items()}
+        for r in read_csv(folder / "predictions.csv")
+    ]
+
+
+def facts(rows):
+    """Counts and means behind the sentences about the image shifts, for each group of models.
+
+    `rows` are those of `load`.
+    """
+    out = {}
+    for group in ("resnet", "transformer", "fashion"):
+        found = [
+            r
+            for r in rows
+            if r["n"] == "all" and r["case"] in shifts.SHIFTS and GROUPS[group](*key_of(r))
+        ]
+        truth, target, accuracy, confidence = (
+            np.array([r[k] for r in found]) for k in ("truth", "target", "accuracy", "confidence")
+        )
+        worst = [r for r in found if r["case"] == "contrast" and r["severity"] == 5]
+        out[group] = {
+            "conditions": len(found),
+            "broken": int((truth < BROKEN).sum()),
+            "fine": int((truth >= FINE).sum()),
+            "overconfidence": float((confidence - accuracy).mean()),
+            "target_gap": float(np.abs(target - truth).mean()),
+            "contrast_accuracy": float(np.mean([r["accuracy"] for r in worst])),
+            "contrast_confidence": float(np.mean([r["confidence"] for r in worst])),
+        }
+    return out
+
+
+def key_of(row):
+    return row["dataset"], row["model"]
+
+
 def main():
     rows = load()
     found = predictions(rows)

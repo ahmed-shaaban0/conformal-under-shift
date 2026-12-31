@@ -135,3 +135,32 @@ Open problems for milestone 6:
 - The mean set size does not change on the new sets while the coverage falls by 9 to 14 points. A predictor built on set sizes alone will miss this.
 - The features of the transformer under shift are not stored in the repository, because they are too large. They need more than an hour to compute.
 - Overlap between ImageNet-21k and the test sets was not checked.
+
+## 2026-12-31: milestone 6, an alarm without labels
+
+Done:
+
+- Predictors of the coverage (`conformal/predictors.py`), their inputs for 9 models and every condition (`conformal/alarm.py`), fits, errors and two figures (`conformal/alarm_report.py`). The rules for judging H7 were committed before any predictor was computed.
+
+Main numbers, mean error over the image shifts in points of coverage, each kind left out in turn:
+
+- Judged predictor: residual networks 7.4 ± 4.1, transformer 2.4 ± 1.6. H7 fails on the residual networks. No predictor is below 5 there.
+- Label shift: 6.1 and 1.5. Thresholded confidence gives 1.2 on the residual networks, so the error comes from the fit to image shifts.
+- 20 labelled images give 7.2, about the same as the judged predictor on the residual networks.
+- As an alarm below 87 % it misses no broken image shift and raises 20 % false alarms (3 of 15 fine conditions).
+
+Checks:
+
+- New images and reference images are different images, so no predictor compares an image with its own shifted copy. The fits read no test image and nothing of the left-out kind, and a test hides the truth from the predictors.
+- `repeat_rows --seed 6 --number 2`: all 8 rows, two of each group, agree up to the rounding of the files.
+
+Decisions:
+
+- The unlabelled images are 2,500 of the development images, half as many as the repairs of the first part used, to keep the other half as reference.
+- The mean probability of the sets was added to the predictors of the plan.
+
+Open problems for milestone 7:
+
+- The residual networks are confidently wrong under noise, contrast and rotation. An alarm from labels does not depend on this.
+- The alarm has few fine conditions to be wrong about, so its false alarm rate is poorly known.
+- The adapted models were not watched. The new kinds of shift are still closed.
