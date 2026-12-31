@@ -53,6 +53,17 @@ Fixed in milestone 5, before the coverage of any model on the new sets or of the
 - The transformer has no batch normalisation. Its features are standardised before the linear layer, and adapting this step takes the place of adapted batch normalisation. There is one pretrained network, so nothing is said about the spread between transformers.
 - The image size of the transformer is chosen by the accuracy of a linear layer on development images, within the computing time at hand.
 
+Fixed in milestone 6, before any predictor was computed:
+
+- The target is the coverage of LAC with clean calibration and no repair, of one single model without adaptation, as stored in the result files. The residual networks of both data sets (8 models) are judged, the transformer is reported next to them. Ensembles are left out.
+- The development images are divided into two halves. One is the clean reference, with labels. The other gives the unlabelled new images, so that no new image is a shifted copy of a reference image. The threshold inside the predictors comes from the reference half.
+- The predictors: the share of images with a label of probability at least one minus the threshold (the "confident label"), the mean probability of the labels in the sets, average thresholded confidence and difference of confidences (both moved from accuracy to coverage), a straight line in the distance between feature statistics, a straight line in the change of the set size and of the share of empty sets, and a ridge regression on all of these.
+- The lines and the regression are fitted for each model to the shifts of five kinds and clean images, with the coverage of the shifted reference half as the target. No test image and no image of the left-out kind is used.
+- H7 is judged with one predictor for each model and left-out kind: the one with the smallest error in a second leave-one-kind-out round inside the five fitting kinds. All predictors are reported. The error is the mean absolute difference over the five severities, the six left-out kinds and the models, with a 95 % t interval over the kinds. The first half of H7 holds if the mean is below 5 points. It fails for label shift, as the hypothesis says, if the error there is 5 points or more.
+- Compared with: always saying 90 %, the mean coverage of the fitting conditions, and the share of 20, 50 or 100 labelled new images that are covered.
+- As an alarm, a predicted coverage below 87 % raises it. Reported are the share of conditions below 85 % that are missed, and the share of conditions at 89 % or more that raise it.
+- The new kinds of shift stay closed until milestone 9.
+
 ## Milestones
 
 - [x] **5. Real shift and a stronger network.** Readers with checksums, transformer features, all repairs of the first part on both, tests, first answers to H5 and H6.
